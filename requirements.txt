@@ -4,3 +4,5 @@ openpyxl
 fpdf2
 pydantic
 pyproj
+pandas
+python-multipart
