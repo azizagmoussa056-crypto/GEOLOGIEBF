@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GéologieBF</title>
+<style>
+:root{--bg:#eef1ee;--surf:#fff;--ink:#1c2623;--mut:#5d6b66;--line:#cdd6d1;--acc:#2f6f62;--acc-ink:#fff;--warn:#a23b2a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121917;--surf:#1b2421;--ink:#e6ece9;--mut:#9aaaa3;--line:#2e3b36;--acc:#5bb8a4;--acc-ink:#0d1412;--warn:#e58a79}}
+:root[data-theme="dark"]{--bg:#121917;--surf:#1b2421;--ink:#e6ece9;--mut:#9aaaa3;--line:#2e3b36;--acc:#5bb8a4;--acc-ink:#0d1412;--warn:#e58a79}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font:600 26px/1.2 Georgia,"Iowan Old Style",serif;margin:8px 0 14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tabs button{flex:1 1 30%;padding:10px 4px;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:8px;font:inherit;font-size:14px}
+.tabs button[aria-selected="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+form{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px}
+label{display:grid;gap:3px;font-size:14px;color:var(--mut)}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:block}
+.chips input{position:absolute;opacity:0;width:0}
+.chips span{display:inline-block;padding:5px 10px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--ink);background:var(--bg)}
+.chips input:checked+span{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.chips input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.save{padding:11px;border:0;border-radius:8px;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:600}
+.bar{display:flex;gap:8px;margin:18px 0 10px}
+.bar input{flex:1}
+.bar button{padding:0 12px;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:6px;font:inherit;font-size:14px}
+.card{background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 2px;font:600 17px/1.3 Georgia,serif}
+.card p{margin:4px 0;font-size:14px}
+.meta{color:var(--mut);font-size:13px}
+.tag{display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:12px}
+.del{margin-top:6px;border:0;background:none;color:var(--warn);font:inherit;font-size:13px;padding:0}
+.empty{color:var(--mut);text-align:center;padding:18px}
+.card img{display:block;max-width:100%;border-radius:6px;margin:4px 0}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tools button{padding:6px 10px;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:6px;font:inherit;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>GéologieBF</h1>
+<p class="meta" style="margin:-6px 0 14px">Carnet de terrain pour les étudiants en géologie du Burkina Faso</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<form id="f"></form>
+<div class="bar"><input id="q" type="search" placeholder="Rechercher dans les fiches" aria-label="Rechercher"><button type="button" id="cp">Copier tout</button></div>
+<div id="list"></div>
+</main>
+<script>
+var ROCKS={"Ignée":["Granite","Granodiorite","Syénite","Rhyolite","Basalte","Gabbro","Dolérite","Péridotite"],
+"Sédimentaire":["Grès","Conglomérat","Argilite","Calcaire","Dolomie","Schiste argileux","Silex"],
+"Métamorphique":["Gneiss","Micaschiste","Schiste","Quartzite","Marbre","Amphibolite","Migmatite"],
+"Altération / latérite":["Latérite","Cuirasse ferrugineuse","Bauxite","Saprolite"]};
+var MIN=["Quartz","Feldspath potassique","Plagioclase","Biotite","Muscovite","Amphibole","Pyroxène","Olivine","Calcite","Dolomite","Minéraux argileux","Hématite","Goethite","Magnétite","Grenat","Kaolinite"];
+var TYPES={
+ech:{label:"Échantillons",title:"Nouvel échantillon",fields:[["nom","Code ou nom","text"],["date","Date","date"],["lieu","Lieu / coordonnées GPS","text"],["region","Région","region"],["unite","Unité géologique","unit"],["groupe","Famille de roche","group"],["roche","Type de roche","rock"],["mineraux","Minéraux essentiels","min"],["couleur","Couleur","text"],["texture","Texture / grain","text"],["photo","Photos en qualité d’origine (avec un marteau ou stylo pour l’échelle)","photo"],["notes","Notes","area"]]},
+ter:{label:"Terrain",title:"Nouvelle observation",fields:[["nom","Titre de l’observation","text"],["date","Date","date"],["lieu","Lieu / coordonnées GPS","text"],["region","Région","region"],["unite","Unité géologique","unit"],["domaine","Domaine d’étude","dom"],["affleurement","Affleurement","text"],["relief","Relief et végétation","text"],["structure","Structures (direction, pendage, failles)","text"],["photo","Photos de l’affleurement (qualité d’origine)","photo"],["notes","Observations","area"]]},
+carte:{label:"Cartes topo",title:"Nouvelle analyse de carte",fields:[["nom","Nom de la carte","text"],["echelle","Échelle (ex. 1/200 000 ou 1/50 000)","text"],["equid","Équidistance des courbes","text"],["elements","Éléments repérés","elts"],["hydro","Réseau hydrographique (sens d’écoulement)","text"],["photo","Photos de la carte (qualité d’origine)","photo"],["notes","Interprétation","area"]]},
+atlas:{label:"Atlas roches",title:"Nouvelle roche à distinguer",fields:[["nom","Nom ou code","text"],["groupe","Famille de roche","group"],["roche","Type de roche","rock"],["mineraux","Minéraux associés","min"],["distinction","Comment la distinguer (couleur, grain, dureté…)","text"],["photo","Photos de la roche (qualité d’origine)","photo"],["photomin","Photos des minéraux associés (qualité d’origine)","photo"],["sketch","Schéma à la main","sketch"],["notes","Commentaires","area"]]},
+ia:{label:"Assistant IA",fields:[]},guide:{label:"Guide",fields:[]}};
+var SEL={region:["Boucle du Mouhoun","Cascades","Centre","Centre-Est","Centre-Nord","Centre-Ouest","Centre-Sud","Est","Hauts-Bassins","Nord","Plateau-Central","Sahel","Sud-Ouest"],unit:["Socle birimien (ceintures de roches vertes)","Granitoïdes","Bassin de Taoudéni","Bassin des Volta","Cuirasse / altérites","Je ne sais pas encore"],dom:["Géologie générale","Hydrogéologie (forages)","Géotechnique","Exploration minière","Carrières et matériaux","Environnement","Pédologie / cuirasses"]};
+var ELTS=["Plateau cuirassé","Colline","Vallée","Versant","Talweg","Source","Crête","Bas-fond"];
+var cur="ech",data=[];
+try{data=JSON.parse(localStorage.getItem("geo")||"[]")}catch(e){data=[]}
+function save(){try{localStorage.setItem("geo",JSON.stringify(data))}catch(e){}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function chips(name,arr){return '<div class="chips">'+arr.map(function(m){return '<label><input type="checkbox" name="'+name+'" value="'+esc(m)+'"><span>'+esc(m)+'</span></label>'}).join("")+'</div>'}
+var GUIDE='<strong>Repères pour débuter</strong><div><b>Géologie du Burkina Faso</b><p class="meta">Le pays repose surtout sur le socle birimien du craton ouest-africain (environ 2,2 à 2,0 milliards d’années) : ceintures de roches vertes volcano-sédimentaires et granitoïdes, où se trouvent de nombreux gisements d’or. Des bassins sédimentaires plus récents bordent ce socle, comme Taoudéni à l’ouest et le bassin des Volta au sud-est. Une grande partie du territoire est recouverte d’altérites et de cuirasses latéritiques. À compléter et vérifier avec tes cours et les cartes géologiques officielles.</p></div><div><b>Sur le terrain, dans l’ordre</b><p class="meta">1. Noter le lieu (GPS). 2. Photographier avec une échelle (marteau, stylo). 3. Décrire : couleur, grain, minéraux visibles, structures. 4. Mesurer direction et pendage à la boussole. 5. Prélever et étiqueter l’échantillon. 6. Noter relief, végétation, eau.</p></div><div><b>Tests rapides</b><p class="meta">Dureté : l’ongle raye le gypse, un couteau raye la calcite, le quartz raye le verre. Acide chlorhydrique dilué : la calcite fait effervescence. Aimant : la magnétite l’attire.</p></div><div><b>Mots utiles</b><p class="meta">Affleurement : roche visible à la surface. Socle : roches anciennes, souvent cristallines. Pendage : inclinaison d’une couche. Cuirasse : croûte durcie riche en fer ou en aluminium. Altérite : roche transformée par l’altération.</p></div><div><b>Études et universités</b><p class="meta">GéologieBF sert à l’Université Joseph Ki-Zerbo comme dans les autres établissements du pays (par exemple Nazi Boni, Norbert Zongo, Thomas Sankara ou 2iE). Les fiches suivent la démarche classique : observer, décrire, mesurer, interpréter. Garde toujours les consignes de ton enseignant pour les rapports de terrain.</p></div><div><b>Où trouver cartes et données</b><p class="meta">Cartes topographiques : Institut Géographique du Burkina (IGB). Cartes et données géologiques : Bureau des Mines et de la Géologie du Burkina (BUMIGEB). Renseigne-toi auprès de ton département sur les feuilles et échelles disponibles.</p></div><div><b>Géologie appliquée : exemples locaux</b><p class="meta">Hydrogéologie : aquifères de socle fissuré et d’altérites pour les forages. Géotechnique : portance des sols et des cuirasses pour routes et fondations. Mines : or du socle birimien, manganèse, zinc, phosphates. Matériaux : latérite, granite concassé, sable, argile.</p></div>';
+function shrink(file,cb){var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){var s=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;c.getContext("2d").drawImage(i,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",0.7))};i.src=r.result};r.readAsDataURL(file)}
+function special(){
+ var f=document.getElementById("f");
+ if(cur==="guide"){f.innerHTML=GUIDE;return}
+ var opts=data.map(function(d){return '<option value="'+d.id+'">'+esc(TYPES[d.type].label+" : "+(d.nom||"sans titre"))+'</option>'}).join("");
+ f.innerHTML='<strong>Assistant de géologie</strong><label>Fiche à analyser (facultatif)<select id="at"><option value="">Aucune</option>'+opts+'</select></label><label>Ta question<textarea id="qs" rows="3" placeholder="Ex. : Comment reconnaître une cuirasse latéritique sur un plateau ?"></textarea></label><button class="save" type="submit">Demander à l’assistant</button><div id="ans" style="white-space:pre-wrap"></div>';
+}
+function ask(){
+ var qs=document.getElementById("qs").value.trim(),out=document.getElementById("ans");if(!qs)return;
+ var a=document.getElementById("at").value,fiche=data.filter(function(d){return String(d.id)===a})[0];
+ if(fiche){fiche=JSON.parse(JSON.stringify(fiche));delete fiche.photo}
+ if(!window.claude){out.textContent="L’assistant n’est pas disponible ici.";return}
+ out.textContent="Réflexion…";
+ window.claude.use("sample").then(function(s){
+  if(!s){out.textContent="L’assistant n’est pas disponible ici.";return}
+  var p="Tu es un assistant pédagogique pour un étudiant du Burkina Faso qui débute en géologie appliquée (Université Joseph Ki-Zerbo, Nazi Boni, Norbert Zongo, 2iE, etc.). Les domaines possibles sont l’hydrogéologie, la géotechnique, l’exploration minière et les matériaux. Réponds en français, simplement, étape par étape, avec des exemples du Burkina Faso quand c’est pertinent. Pour une interprétation, propose des hypothèses et dis quoi vérifier sur le terrain ou en laboratoire. Ne prétends pas à une certitude.\n\n"+(fiche?"Fiche de l’étudiant :\n"+JSON.stringify(fiche)+"\n\n":"")+"Question : "+qs;
+  return s(p,{cache:false,onText:function(t){out.textContent=t.text}})
+ }).catch(function(e){out.textContent=e&&e.code==="not_granted"?"Autorisation refusée.":"L’assistant n’a pas pu répondre. Réessaie dans un moment."})
+}
+var DB;function idb(cb){if(DB)return cb(DB);try{var r=indexedDB.open("geobf",1);r.onupgradeneeded=function(){r.result.createObjectStore("b")};r.onsuccess=function(){DB=r.result;cb(DB)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
+function putB(blob,cb){idb(function(db){if(!db)return cb(null);var id="b"+Date.now()+Math.random().toString(36).slice(2,6),t=db.transaction("b","readwrite");t.objectStore("b").put(blob,id);t.oncomplete=function(){cb(id)};t.onerror=function(){cb(null)}})}
+function getB(id,cb){idb(function(db){if(!db)return cb(null);var q=db.transaction("b").objectStore("b").get(id);q.onsuccess=function(){cb(q.result)};q.onerror=function(){cb(null)}})}
+function delB(id){idb(function(db){if(db)db.transaction("b","readwrite").objectStore("b").delete(id)})}
+function storeAll(items,cb){var out={},i=0;(function nx(){if(i>=items.length)return cb(out);var it=items[i++];putB(it.b,function(id){if(id)(out[it.k]=out[it.k]||[]).push(id);nx()})})()}
+function imgs(d,k,lab){var a=d[k];if(!a||!a.length)return"";if(typeof a==="string")a=[a];return '<div class="meta">'+lab+'</div>'+a.map(function(x){return x.indexOf("data:")===0?'<img src="'+x+'" alt="">':'<img data-b="'+x+'" alt="">'}).join("")}
+function loadImgs(){document.querySelectorAll("img[data-b]").forEach(function(im){getB(im.getAttribute("data-b"),function(b){if(b)im.src=URL.createObjectURL(b)})})}
+function initPad(){var c=document.getElementById("cv");if(!c)return;var x=c.getContext("2d"),col="#111111",dr=false;x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.lineCap="round";x.lineJoin="round";
+ function pt(e){var r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
+ c.onpointerdown=function(e){dr=true;c.setPointerCapture(e.pointerId);var p=pt(e);x.strokeStyle=col;x.lineWidth=col==="#ffffff"?24:4;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p[0]+.1,p[1]);x.stroke();if(col!=="#ffffff")c.dataset.d=1};
+ c.onpointermove=function(e){if(!dr)return;var p=pt(e);x.lineTo(p[0],p[1]);x.stroke()};
+ c.onpointerup=c.onpointercancel=function(){dr=false};
+ c.parentNode.onclick=function(e){var b=e.target;if(b.getAttribute("data-c"))col=b.getAttribute("data-c");if(b.id==="cl"){x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);delete c.dataset.d}}}
+function drawTabs(){document.getElementById("tabs").innerHTML=Object.keys(TYPES).map(function(k){return '<button role="tab" data-k="'+k+'" aria-selected="'+(k===cur)+'">'+TYPES[k].label+'</button>'}).join("")}
+function drawForm(){
+ if(cur==="ia"||cur==="guide"){special();return}
+ var t=TYPES[cur],h="";
+ t.fields.forEach(function(f){var id=f[0],l=f[1],ty=f[2];
+  if(ty==="group")h+='<label>'+l+'<select name="groupe" id="grp"><option value="">Choisir</option>'+Object.keys(ROCKS).map(function(g){return '<option>'+g+'</option>'}).join("")+'</select></label>';
+  else if(ty==="rock")h+='<label>'+l+'<select name="roche" id="rk"><option value="">Choisir d’abord une famille</option></select></label>';
+  else if(ty==="min")h+='<div><div class="meta">'+l+'</div>'+chips("mineraux",MIN)+'</div>';
+  else if(ty==="elts")h+='<div><div class="meta">'+l+'</div>'+chips("elements",ELTS)+'</div>';
+  else if(SEL[ty])h+='<label>'+l+'<select name="'+id+'"><option value="">Choisir</option>'+SEL[ty].map(function(o){return '<option>'+o+'</option>'}).join("")+'</select></label>';
+  else if(ty==="photo")h+='<label>'+l+'<input name="'+id+'" type="file" accept="image/*" multiple></label>';
+  else if(ty==="sketch")h+='<div><div class="meta">'+l+'</div><canvas id="cv" width="640" height="440" style="width:100%;background:#fff;border:1px solid var(--line);border-radius:6px;touch-action:none"></canvas><div class="tools"><button type="button" data-c="#111111">Noir</button><button type="button" data-c="#c0392b">Rouge</button><button type="button" data-c="#1f5fbf">Bleu</button><button type="button" data-c="#ffffff">Gomme</button><button type="button" id="cl">Tout effacer</button></div></div>';
+  else if(ty==="area")h+='<label>'+l+'<textarea name="'+id+'" rows="3"></textarea></label>';
+  else h+='<label>'+l+'<input name="'+id+'" type="'+ty+'"></label>';
+ });
+ h+='<button class="save" type="submit">Enregistrer la fiche</button>';
+ var f=document.getElementById("f");f.innerHTML='<strong>'+t.title+'</strong>'+h;
+ initPad();var g=document.getElementById("grp");
+ if(g)g.onchange=function(){document.getElementById("rk").innerHTML='<option value="">Choisir</option>'+(ROCKS[g.value]||[]).map(function(r){return '<option>'+r+'</option>'}).join("")};
+}
+function drawList(){var sp=cur==="ia"||cur==="guide";document.querySelector(".bar").style.display=sp?"none":"flex";if(sp){document.getElementById("list").innerHTML="";return}
+ var q=document.getElementById("q").value.toLowerCase();
+ var items=data.filter(function(d){return d.type===cur&&JSON.stringify(d).toLowerCase().indexOf(q)>-1});
+ var el=document.getElementById("list");
+ if(!items.length){el.innerHTML='<div class="empty">Aucune fiche pour l’instant. Remplis le formulaire ci-dessus pour ajouter la première.</div>';return}
+ el.innerHTML=items.slice().reverse().map(function(d){
+  var t=TYPES[d.type],h='<div class="card"><h3>'+esc(d.nom||"Sans titre")+'</h3><div class="meta">'+esc(d.date||"")+' '+esc(d.lieu||"")+'</div>';
+  var tags=(d.mineraux||[]).concat(d.elements||[]);
+  if(d.groupe||d.roche)h+='<p><strong>'+esc(d.roche||"")+'</strong> '+esc(d.groupe?"("+d.groupe+")":"")+'</p>';
+  if(tags.length)h+='<p>'+tags.map(function(x){return '<span class="tag">'+esc(x)+'</span>'}).join("")+'</p>';
+  t.fields.forEach(function(f){var k=f[0];if(["nom","date","lieu","groupe","roche","mineraux","elements","notes","photo","photomin","sketch"].indexOf(k)<0&&d[k])h+='<p><span class="meta">'+esc(f[1])+' :</span> '+esc(d[k])+'</p>'});
+  h+=imgs(d,"photo","Photos")+imgs(d,"photomin","Minéraux associés")+imgs(d,"sketch","Schéma");
+  if(d.notes)h+='<p>'+esc(d.notes)+'</p>';
+  return h+'<button class="del" data-id="'+d.id+'">Supprimer</button></div>'}).join("");loadImgs();
+}
+document.getElementById("tabs").onclick=function(e){var k=e.target.getAttribute("data-k");if(k){cur=k;drawTabs();drawForm();drawList()}};
+document.getElementById("f").onsubmit=function(e){
+ e.preventDefault();if(cur==="ia"){ask();return}if(cur==="guide")return;var fd=new FormData(e.target),d={id:Date.now(),type:cur};
+ TYPES[cur].fields.forEach(function(f){var k=f[0];d[k]=(f[2]==="min"||f[2]==="elts")?fd.getAll(k):(f[2]==="photo"?"":fd.get(k))});var items=[];["photo","photomin"].forEach(function(k){fd.getAll(k).forEach(function(x){if(x&&x.size)items.push({k:k,b:x})})});var cv=document.getElementById("cv");function go(){storeAll(items,function(o){for(var k in o)d[k]=o[k];data.push(d);save();drawForm();drawList()})}if(cv&&cv.dataset.d){cv.toBlob(function(b){items.push({k:"sketch",b:b});go()},"image/png")}else go();return
+ data.push(d);save();drawForm();drawList()};
+document.getElementById("list").onclick=function(e){var id=e.target.getAttribute("data-id");if(id&&confirm("Supprimer cette fiche ?")){data.forEach(function(d){if(String(d.id)===id)["photo","photomin","sketch"].forEach(function(k){if(Array.isArray(d[k]))d[k].forEach(function(b){delB(b)})})});data=data.filter(function(d){return String(d.id)!==id});save();drawList()}};
+document.getElementById("q").oninput=drawList;
+document.getElementById("cp").onclick=function(){var b=this;try{navigator.clipboard.writeText(JSON.stringify(data,null,1)).then(function(){b.textContent="Copié"})}catch(e){b.textContent="Échec"}setTimeout(function(){b.textContent="Copier tout"},1800)};
+drawTabs();drawForm();drawList();
+</script>
+</body>
+</html>
