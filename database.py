@@ -1,4 +1,6 @@
 import sqlite3
+import os
+os.makedirs("data", exist_ok=True)
 from datetime import datetime
 from pyproj import Transformer
 
